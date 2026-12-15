@@ -1,0 +1,43 @@
+// 50 MHz oscillator on the Tang Primer 25K.
+IO_LOC "clk_50mhz" E2;
+IO_PORT "clk_50mhz" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+CLOCK_LOC "clk_soc" BUFG;
+
+// LED_SEG_DISPLAY J1 pins 5–12, in A, B, C, D, E, F, G, DP order.
+IO_LOC "seg[0]" H5;
+IO_LOC "seg[1]" J5;
+// J1-7 connects to H8 (IOT66A) on the dock. H6 is a ground ball.
+IO_LOC "seg[2]" H8;
+IO_LOC "seg[3]" H7;
+IO_LOC "seg[4]" G7;
+IO_LOC "seg[5]" G8;
+IO_LOC "seg[6]" F5;
+IO_LOC "seg[7]" G5;
+IO_PORT "seg[0]" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_PORT "seg[1]" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_PORT "seg[2]" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_PORT "seg[3]" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_PORT "seg[4]" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_PORT "seg[5]" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_PORT "seg[6]" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_PORT "seg[7]" IO_TYPE=LVCMOS33 DRIVE=8;
+
+// LED_SEG_DISPLAY J2 pins 5–8, in CC1, CC2, CC3, CC4 order.
+IO_LOC "cc[0]" L5;
+IO_LOC "cc[1]" K5;
+IO_LOC "cc[2]" K11;
+IO_LOC "cc[3]" L11;
+IO_PORT "cc[0]" IO_TYPE=LVCMOS33 DRIVE=8 PULL_MODE=DOWN;
+IO_PORT "cc[1]" IO_TYPE=LVCMOS33 DRIVE=8 PULL_MODE=DOWN;
+IO_PORT "cc[2]" IO_TYPE=LVCMOS33 DRIVE=8 PULL_MODE=DOWN;
+IO_PORT "cc[3]" IO_TYPE=LVCMOS33 DRIVE=8 PULL_MODE=DOWN;
+
+// LED_SEG_DISPLAY J2 pins 9–12. The add-on board provides 10 kΩ pull-ups.
+IO_LOC "key_n[0]" E11;
+IO_LOC "key_n[1]" E10;
+IO_LOC "key_n[2]" A11;
+IO_LOC "key_n[3]" A10;
+IO_PORT "key_n[0]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "key_n[1]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "key_n[2]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_PORT "key_n[3]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
