@@ -1,5 +1,34 @@
 # Tang Primer 25K · E203 项目记录
 
+## 2026-12-15　Flash 与电脑端离线检查
+
+用户要求继续。Codex 检查 E04 源码和既有联仿产物，生成 pc 下的辅助工具。未改动基准 RTL，未连接实板或擦写 Flash。
+
+运行 `python pc/check_baseline.py` 检查 cosim.vvp 和 timing.json。首次解析漏掉 Icarus 的 module 后逗号，修正后对照原始实例行，确认显示外设 1 个、UART 收发模块存在、sirv_flash_qspi_top 和 sirv_flash_qspi 均为 0。此结果仅反映联仿层级。
+
+- baseline/rtl/core/e203_subsys_perips.v 的 o5 在 0x10014000 接数码管，2623 行附近的 QSPI0 实例被注释。固件头文件的 SPI0_CTRL_ADDR 不适用于此构建。不要直接用这个地址访问 Flash。
+- e203_soc_demo.v 未传出四路数据输出使能，e04_tang_primer_25k.v 第 35 至 38 行将输入绑高、输出悬空。恢复控制器还需处理地址解码和双向引脚。
+- [LiteX 板定义](https://github.com/litex-hub/litex-boards/blob/master/litex_boards/platforms/sipeed_tang_primer_25k.py#L19-L32)给出候选 CS、CLK 和 DQ0～3 分别为 E6、E7、D6、E5、D5、E4。实板版本、引脚复用、芯片型号与四线模式仍需确认。
+- 若计时包含一次原图读取，最低有效带宽为 6.5536 MB/s。按单倍数据率连续读，单线 25 MHz、四线 12.5 MHz 和四线 25 MHz 分别至少需要 83.886、41.943 和 20.972 ms。未计指令、等待、输出或计算。这些是假设值，不是板测成绩。
+- 建议下次先核对原理图并进行只读 JEDEC ID 检查，再测连续读带宽。尚未划定配置与数据分区，不做擦写。小组需独立确定存储架构并实测完整处理时间。
+
+### 电脑端工具
+
+Python 和 Pillow 13.0.0 已验证。以下命令从项目根目录执行，输出文件必须尚不存在。
+
+    python pc/frame.py prepare input.png input.bin
+    python pc/frame.py gray input.bin preview.png
+    python pc/frame.py edges result.bin result.png
+    python -m unittest discover -s pc -v
+
+prepare 按 EXIF 转正后等比例缩放并居中裁剪，按行输出 512×512 灰度字节。edges 暂定每字节最高位对应最左像素，1 为白色，输入 32768 字节。CRC32 仅打印，不放入有效载荷。灰度往返、彩色缩放、位序与跨行边界、长度异常四项离线测试通过。尚未验证实际 UART 传输。
+
+## 2026-12-15　实物照片核对
+
+用户提供 [包装照片](25k%20pic/1797329302624.jpg) 和 [开发板与配件照片](25k%20pic/1797329331387.jpg)。Codex 根据照片核对，右侧为 Tang Primer 25K 核心板和 Dock，左侧为四位 LED 数码管模块。Dock 上沿的 40 针排针空置，照片中没有独立 SDRAM 模块。尚未通电验证。
+
+后续按无外接 SDRAM 准备。先用板载 USB-C 调试接口验证串口收发。完整原图无法放入剩余 BSRAM，分块方案需确认课程是否允许分批存入 SoC、如何计时，以及如何验证跨块边缘连接。暂不采购配件。
+
 ## 2026-12-15　复建 E04
 
 本次复现的是按键计数和数码管显示实验。Canny 加速器、图像串口传输、40 ms 计时及实板验证尚未完成。
