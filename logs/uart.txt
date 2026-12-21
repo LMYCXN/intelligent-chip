@@ -1,0 +1,12 @@
+TX 256 bytes CRC32=29058C73
+RX 256 bytes CRC32=29058C73
+PASS loopback
+test_exchange (__main__.TransportTest) ... ok
+test_existing_file (__main__.TransportTest) ... ok
+test_invalid_source (__main__.TransportTest) ... ok
+test_truncated (__main__.TransportTest) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.317s
+
+OK

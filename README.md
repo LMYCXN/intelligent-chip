@@ -1,58 +1,83 @@
-# Tang Primer 25K · E203 项目记录
+# Tang Primer 25K 上的 E203 Canny 边缘检测加速器
 
-## 2026-12-15　Flash 与电脑端离线检查
+本项目计划在 Tang Primer 25K 上运行 Hummingbird E203，通过 ICB 总线接入 Canny 加速器。电脑经串口发送 512 × 512 灰度图，板端完成边缘检测、计时并回传二值图。目标是每帧边缘检测耗时不超过 40 ms。
 
-用户要求继续。Codex 检查 E04 源码和既有联仿产物，生成 pc 下的辅助工具。未改动基准 RTL，未连接实板或擦写 Flash。
+**当前可运行 E04 基准仿真、图像转换和虚拟串口测试。** 实板已通过 JTAG 识别并成功加载 SRAM 配置。串口回环尚未通过，整帧存储、Canny 硬件和性能计数器仍待实现。
 
-运行 `python pc/check_baseline.py` 检查 cosim.vvp 和 timing.json。首次解析漏掉 Icarus 的 module 后逗号，修正后对照原始实例行，确认显示外设 1 个、UART 收发模块存在、sirv_flash_qspi_top 和 sirv_flash_qspi 均为 0。此结果仅反映联仿层级。
+## 快速开始
 
-- baseline/rtl/core/e203_subsys_perips.v 的 o5 在 0x10014000 接数码管，2623 行附近的 QSPI0 实例被注释。固件头文件的 SPI0_CTRL_ADDR 不适用于此构建。不要直接用这个地址访问 Flash。
-- e203_soc_demo.v 未传出四路数据输出使能，e04_tang_primer_25k.v 第 35 至 38 行将输入绑高、输出悬空。恢复控制器还需处理地址解码和双向引脚。
-- [LiteX 板定义](https://github.com/litex-hub/litex-boards/blob/master/litex_boards/platforms/sipeed_tang_primer_25k.py#L19-L32)给出候选 CS、CLK 和 DQ0～3 分别为 E6、E7、D6、E5、D5、E4。实板版本、引脚复用、芯片型号与四线模式仍需确认。
-- 若计时包含一次原图读取，最低有效带宽为 6.5536 MB/s。按单倍数据率连续读，单线 25 MHz、四线 12.5 MHz 和四线 25 MHz 分别至少需要 83.886、41.943 和 20.972 ms。未计指令、等待、输出或计算。这些是假设值，不是板测成绩。
-- 建议下次先核对原理图并进行只读 JEDEC ID 检查，再测连续读带宽。尚未划定配置与数据分区，不做擦写。小组需独立确定存储架构并实测完整处理时间。
+以下命令均在仓库根目录执行。电脑端测试无需开发板，建议使用 Python 3.12 和独立虚拟环境。
 
-### 电脑端工具
+```bash
+python -m pip install Pillow pyserial
+python -m unittest discover -s pc -v
+python pc/uart.py loop:// loopback
+```
 
-Python 和 Pillow 13.0.0 已验证。以下命令从项目根目录执行，输出文件必须尚不存在。
+Windows 下会跳过依赖 Linux 伪终端的四项测试。在 Linux 或 WSL 中安装相同依赖后可运行完整测试。软件回环成功时会打印 `PASS loopback`。
 
-    python pc/frame.py prepare input.png input.bin
-    python pc/frame.py gray input.bin preview.png
-    python pc/frame.py edges result.bin result.png
-    python -m unittest discover -s pc -v
+### 准备图像
 
-prepare 按 EXIF 转正后等比例缩放并居中裁剪，按行输出 512×512 灰度字节。edges 暂定每字节最高位对应最左像素，1 为白色，输入 32768 字节。CRC32 仅打印，不放入有效载荷。灰度往返、彩色缩放、位序与跨行边界、长度异常四项离线测试通过。尚未验证实际 UART 传输。
+将任意输入照片保存为 `input.png`，执行以下命令生成灰度数据并还原预览图。工具按 EXIF 方向转正，等比例缩放后居中裁剪。输出文件须使用未占用的文件名。
 
-## 2026-12-15　实物照片核对
+```bash
+python pc/frame.py prepare input.png input.bin
+python pc/frame.py gray input.bin preview.png
+```
 
-用户提供 [包装照片](25k%20pic/1797329302624.jpg) 和 [开发板与配件照片](25k%20pic/1797329331387.jpg)。Codex 根据照片核对，右侧为 Tang Primer 25K 核心板和 Dock，左侧为四位 LED 数码管模块。Dock 上沿的 40 针排针空置，照片中没有独立 SDRAM 模块。尚未通电验证。
+### 串口数据格式
 
-后续按无外接 SDRAM 准备。先用板载 USB-C 调试接口验证串口收发。完整原图无法放入剩余 BSRAM，分块方案需确认课程是否允许分批存入 SoC、如何计时，以及如何验证跨块边缘连接。暂不采购配件。
+电脑端暂按 115200 波特率、8N1、无流控传输。串口只传原始数据，CRC32 打印在本地终端。板端固件接入前，双方还需确认帧同步和存储方式。
 
-## 2026-12-15　复建 E04
+| 方向 | 数据格式 | 每帧字节数 |
+| --- | --- | ---: |
+| 电脑 → 开发板 | 逐行排列，每像素 8 位灰度 | 262144 |
+| 开发板 → 电脑 | 每像素 1 位，字节高位在左，1 表示白色 | 32768 |
 
-本次复现的是按键计数和数码管显示实验。Canny 加速器、图像串口传输、40 ms 计时及实板验证尚未完成。
+板端固件支持整帧收发后，可用以下命令发送原图并保存结果。将 `COM7` 换成实际的 UART 端口。已有二值结果文件时可直接执行最后一行。
 
-在 Ubuntu-22.04 中进入本目录执行 `bash run_e04.sh`。首次运行从 D:/develop/智能芯片/e203/e203_peripheral_example 复制基础源码，后续使用 baseline 副本。可通过 E04_SOURCE 指定原工程绝对路径。交叉编译器和 FPGA 工具仍从原工程读取。脚本会覆盖本目录中的同名构建结果与日志。重跑前请先归档需要保留的文件。
+```bash
+python -m serial.tools.list_ports -v
+python pc/uart.py COM7 exchange input.bin result.bin
+python pc/frame.py edges result.bin result.png
+```
 
-| 检查 | 本次结果 |
-|---|---|
-| ICB 仿真 | PASS，覆盖寄存器读回、字节掩码、背压、错误响应、复位和扫描 |
-| SoC 联仿 | PASS，验证加减、回绕、复位。仿真缩短了消抖和扫描周期 |
-| 实板参数固件 | RV32IMA，text 528 B，bss 2048 B |
-| router2 布局布线 | clk_soc 约束 25 MHz，估算上限 27.76 MHz |
-| 资源 | LUT4 15804/23040，DFF 4319/23040，BSRAM 16/56 |
+## E203 基准仿真与构建
 
-命令及输出见 [测试日志](logs/test.log) 和 [构建日志](logs/fpga.log)。波形、配置文件和报告位于 baseline/sim/e04/build。进入该目录后执行 `sha256sum -c ../../../../logs/sha256.txt` 核验同批产物。
+[基准工程](baseline/) 实现按键计数和数码管显示，用于验证 E203、ICB 外设和工具链。推荐在 Ubuntu 22.04 或 WSL 中运行。
 
-### 排错与待验证项
+仅验证 ICB 外设需要 GNU Make 和 Icarus Verilog。运行 SoC 联仿还需要 Python 3 和支持 RV32IMA 的 RISC-V 裸机工具链，默认命令前缀为 `riscv64-unknown-elf-`。
 
-- WSL 实际发行版为 Ubuntu-22.04。首次复制后 Make 提示约 0.09 秒的时钟偏差。本轮在新目录用 -B 强制构建。
-- Yosys 报告 AON 等信号无驱动。需逐项确认裁剪路径是否可达。nextpnr 提示 gpio_in[0] 未走专用布线。时序估算不能替代实板测试。
-- 先核对 Dock、数码管模块及 SEG_C 的 H8 映射。首次仅加载 e04_tang_primer_25k.fs 到 SRAM，观察上电 0000、KEY2 回绕 9999、KEY1 回绕 0000、长按单次触发和 KEY4 复位。记录板卡版本、配置哈希和实测现象。
-- [厂商规格](https://wiki.sipeed.com/hardware/en/tang/tang-primer-25k/primer-25k.html)列出 56 块共 1008 Kibit BSRAM，当前剩余 40 块，理论上限 90 KiB。单帧输入需 256 KiB，按位打包的输出另需 32 KiB。优先核实是否有 40 针 SDRAM 模块。若无，分块处理前需确认课程对整帧驻留和计时范围的要求。
-- E04 顶层没有导出 UART 收发引脚。后续需核对 Dock 串口映射并单独进行回环测试。
+```bash
+make -C baseline/sim/e04 rtl
+make -C baseline/sim/e04 cosim
+```
 
-### AI 使用记录
+完整构建使用外部 E04 工程中的交叉编译器和 FPGA 工具。仓库未附带这些工具。将 `E04_SOURCE` 指向包含 `tools/riscv-ubuntu/` 和 `sim/e04/build/fpga-tools/packages/` 的工程目录，后者应提供 YoWASP Yosys、nextpnr-himbaechel-gowin 和 gowin_pack。
 
-用户提供交接目录，确认 25K、尚未上板，并指示“好的，你继续”。前期使用 PDF 技能读取任务书。本次由 Codex 核对交接文档、编写 run_e04.sh、执行原 E04 测试及构建、整理结果。复用原实验 RTL、固件及测试台。脚本由两项 PASS、构建退出码和产物清单初验，小组实板验收待补。
+```bash
+export E04_SOURCE=/path/to/e203_peripheral_example
+bash run_e04.sh
+python3 pc/check_baseline.py
+```
+
+脚本会重建固件和 FPGA 配置，覆盖 `baseline/sim/e04/build/` 中的同名产物及 `logs/` 下的构建日志。检查脚本读取仿真层级与布局布线报告，输出外设实例、剩余 BSRAM 和估算带宽。
+
+## 实板联调
+
+- **串口**　[独立诊断工程](bringup/) 使用 E2 时钟、B3 接收、C3 发送。设置好上述工具路径后执行 `bash bringup/build.sh`，生成 `bringup/build/dock_echo.fs`。当前版本会周期性插入 `0x55`，用于检查发送路径。做逐字节回环前需关闭标记并重新构建。E04 基准顶层未引出 UART。
+- **存储**　原图和二值结果合计需要 288 KiB。E04 布局布线后剩余 40 块 BSRAM，理论容量约 90 KiB。板载 NOR Flash 已读出 JEDEC ID，但当前 E04 未接通 QSPI 控制器，地址 `0x10014000` 已分配给显示外设。配置区边界尚未确认，请勿向 Flash 写入图像。
+- **验收**　先确认板端时钟和串口发送信号，再验证双向传输及整帧读回。接入加速器后，分别记录算法周期数和串口传输时间。
+
+## 项目文件
+
+| 路径 | 内容 |
+| --- | --- |
+| [baseline/rtl/](baseline/rtl/) | E203 内核、ICB 外设和板级顶层 |
+| [baseline/firmware/](baseline/firmware/) | E04 固件和板级支持代码 |
+| [baseline/sim/e04/](baseline/sim/e04/) | 测试台和 Makefile |
+| [bringup/](bringup/) | 独立串口诊断逻辑、引脚约束和构建脚本 |
+| [pc/](pc/) | 图像转换、串口工具、测试及基准检查 |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | 实验结果、排错过程和 AI 使用记录 |
+
+基准工程的许可条款见 [baseline/LICENSE](baseline/LICENSE)。硬件资料可查阅 [Sipeed 开发板说明](https://wiki.sipeed.com/hardware/en/tang/tang-primer-25k/primer-25k.html) 和 [官方 UART 引脚约束](https://github.com/sipeed/TangPrimer-25K-example/blob/main/UART/simple_uart/src/top.cst)。
