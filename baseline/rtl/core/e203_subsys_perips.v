@@ -1993,6 +1993,24 @@ module e203_subsys_perips #(
 */
   //  * GPIO      
 
+`ifdef CNY_UART
+  // Dedicated UART0 pads. Keep the asynchronous RX input off the ICB path.
+  reg [1:0] cny_rx_sync;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) cny_rx_sync <= 2'b11;
+    else cny_rx_sync <= {cny_rx_sync[0], io_pads_gpio_16_i_ival};
+  assign gpio_iof_0_16_i_ival = cny_rx_sync[1];
+  assign io_pads_gpio_17_o_oval = gpio_iof_0_17_o_oval;
+  assign io_pads_gpio_17_o_oe = 1'b1;
+  assign io_pads_gpio_16_o_ie = 1'b1;
+  assign gpio_icb_cmd_ready = gpio_icb_rsp_ready;
+  assign gpio_icb_rsp_valid = gpio_icb_cmd_valid;
+  assign gpio_icb_rsp_rdata = 32'b0;
+  assign {gpio_irq_0,gpio_irq_1,gpio_irq_2,gpio_irq_3,gpio_irq_4,gpio_irq_5,gpio_irq_6,gpio_irq_7}=8'd0;
+  assign {gpio_irq_8,gpio_irq_9,gpio_irq_10,gpio_irq_11,gpio_irq_12,gpio_irq_13,gpio_irq_14,gpio_irq_15}=8'd0;
+  assign {gpio_irq_16,gpio_irq_17,gpio_irq_18,gpio_irq_19,gpio_irq_20,gpio_irq_21,gpio_irq_22,gpio_irq_23}=8'd0;
+  assign {gpio_irq_24,gpio_irq_25,gpio_irq_26,gpio_irq_27,gpio_irq_28,gpio_irq_29,gpio_irq_30,gpio_irq_31}=8'd0;
+`else
 sirv_gpio_top u_sirv_gpio_top(
     .clk           (clk  ),
     .rst_n         (rst_n),
@@ -2555,7 +2573,12 @@ sirv_gpio_top u_sirv_gpio_top(
 );
 
   //  * UART0     
+`endif
+`ifdef CNY_SIM_IO
+cny_sim_io u_sirv_uart0_top (
+`else
 sirv_uart_top u_sirv_uart0_top (
+`endif
     .clk           (clk  ),
     .rst_n         (rst_n),
 
@@ -2579,7 +2602,11 @@ generate if (E04_BOARD) begin : gen_e04_display
   assign my_irq = 1'b0;
   assign qspi0_irq = 1'b0;
 
+`ifdef CNY_UART
+  cny_icb u_display (
+`else
   e04_display_icb u_display (
+`endif
     .clk        (clk),
     .rst_n      (rst_n),
     .cmd_valid  (my_periph_icb_cmd_valid),

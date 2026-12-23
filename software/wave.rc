@@ -1,0 +1,28 @@
+use_pango_fonts on
+fontname_signals Monospace 16
+fontname_waves Monospace 15
+fontname_logfile Monospace 12
+hier_max_level 1
+force_toolbars 0
+show_base_symbols off
+disable_mouseover on
+enable_horiz_grid on
+enable_vert_grid on
+use_full_precision on
+zoom_pow10_snap off
+color_back ffffff
+color_grid d7d7d7
+color_grid2 bfbfbf
+color_high 000000
+color_low 000000
+color_1 000000
+color_0 000000
+color_trans 000000
+color_value 000000
+color_vbox 000000
+color_vtrans 000000
+color_time 000000
+color_timeb ffffff
+color_mark 000000
+color_x 000000
+color_xfill eeeeee

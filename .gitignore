@@ -1,3 +1,45 @@
-/baseline/sim/e04/build/
+# Local course material, personal notes and board photos
+/[Dd][Ee][Vv][Ee][Ll][Oo][Pp][Mm][Ee][Nn][Tt].[Mm][Dd]
+/TASK_CHECKLIST.md
+/25k pic/
+/2026-04.canny_edge.pdf
+/*.docx
+/*报告*.pdf
+~$*
+
+# Build trees, board captures and generated reports
+build/
+obj_dir/
+/logs/
+/results/
+*.log
+*.vcd
+*.fst
+*.vvp
+*.fs
+*.bit
+*.elf
+*.o
+*.a
+*.bin
+
+# Python tools and local environments
 __pycache__/
-/bringup/build/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Editor and OS metadata
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini

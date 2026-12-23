@@ -1,4 +1,8 @@
 module e04_tang_primer_25k (
+`ifdef CNY_UART
+    input  wire       uart_rx,
+    output wire       uart_tx,
+`endif
     input  wire       clk_50mhz,
     input  wire [3:0] key_n,
     output wire [7:0] seg,
@@ -23,6 +27,13 @@ module e04_tang_primer_25k (
             reset_delay <= reset_delay + 13'd1;
     end
 
+    wire [31:0] pads;
+`ifdef CNY_UART
+    wire [31:0] inputs_gpio = {15'h7fff, uart_rx, 12'hfff, key_n};
+    assign uart_tx = pads[17];
+`else
+    wire [31:0] inputs_gpio = {28'hfffffff, key_n};
+`endif
     // Allow the AON boot select synchronizer to settle before releasing reset.
     e203_soc_demo #(.E04_BOARD(1)) u_soc (
         .clk_in          (clk_soc),
@@ -30,8 +41,8 @@ module e04_tang_primer_25k (
         .tms             (1'b1),
         .tdi             (1'b1),
         .tdo             (),
-        .gpio_in         ({28'hfffffff, key_n}),
-        .gpio_out        (),
+        .gpio_in         (inputs_gpio),
+        .gpio_out        (pads),
         .qspi_in         (4'hf),
         .qspi_out        (),
         .qspi_sck        (),

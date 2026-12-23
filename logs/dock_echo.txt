@@ -1,15 +1,0 @@
-write to ram
-Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
-Parse file Parse bringup/build/dock_echo.fs: 
-Done
-DONE
-Erase SRAM Load SRAM Load SRAM: [===========================                       ] 53.00%
-Load SRAM: [==================================================] 100.00%
-Load SRAM: [==================================================] 100.00%
-
-Done
-DONE
-usage: uart.py [-h] [--baud BAUD] [--timeout TIMEOUT]
-               port {loopback,send,receive,exchange} ...
-uart.py: error: RX timeout after 0/256 bytes
-TX 256 bytes CRC32=29058C73
